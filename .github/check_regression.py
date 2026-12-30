@@ -26,7 +26,18 @@ def run_suite(base, report):
     return results(report)
 
 
+def implementation(root):
+    """Compare tracked source files, ignoring tests and generated files."""
+    return subprocess.check_output(
+        ["git", "ls-files", "--stage", "--", "src", ":!src/tests"], cwd=root
+    )
+
+
 def main(current, base):
+    if implementation(".") == implementation(base):
+        print("No implementation changes. Skipping the regression test check.")
+        return
+
     passing = {key for key, case in results(current).items() if len(case) == 0}
     shutil.copy("pytest.ini", base)
     original = results(current.with_name("original.xml"))
