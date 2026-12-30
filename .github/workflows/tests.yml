@@ -41,6 +41,8 @@ jobs:
         if: github.event_name == 'pull_request' || github.ref != 'refs/heads/master'
         working-directory: base
         env:
+          # Older base revisions expect Brussels local time in test_safe_mode2.
+          TZ: Europe/Brussels
           COVERAGE_RCFILE: ../.coveragerc
         run: |
           python -m coverage run -m pytest -q --junitxml="$RUNNER_TEMP/original.xml"

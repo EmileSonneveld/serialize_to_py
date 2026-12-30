@@ -125,12 +125,9 @@ class MyTest(unittest.TestCase):
         # self.serialise_test('async function', myAsyncFunction, "Hello", None, None, False)
         # self.serialise_test('lambda function', {'key': lambda a: a + 1}, '(a) => a + 1', None, None, False)
         # self.serialise_test('function link', jsonLog, "fakeGlobal.jsonLog", None, {fakeGlobal}, False)
-        self.serialise_test(
-            "date", datetime.datetime.fromtimestamp(24 * 12 * 3600), "datetime.datetime(1970, 1, 13, 1, 0)"
-        )
-        self.serialise_test(
-            "date 2", datetime.datetime.fromtimestamp(24 * 12 * 3600).isoformat(), "1970-01-13T01:00:00"
-        )
+        date = datetime.datetime(1970, 1, 13, 1, 0)
+        self.serialise_test("date", date, "datetime.datetime(1970, 1, 13, 1, 0)")
+        self.serialise_test("date 2", date.isoformat(), "1970-01-13T01:00:00")
         # self.serialise_test('invalid date') there are no invalid date objects in Python. Good.
         self.serialise_test("exception", Exception("error"), "Exception('error')")
         # self.serialise_test('error with unsafe message',
