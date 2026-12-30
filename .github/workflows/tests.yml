@@ -10,6 +10,8 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04-arm
+    env:
+      PYSPARK_SUBMIT_ARGS: --master local[1] --conf spark.ui.enabled=false pyspark-shell
     steps:
       - uses: actions/checkout@v7
         with:

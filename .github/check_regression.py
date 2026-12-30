@@ -39,15 +39,20 @@ def main(current, base):
         return
 
     passing = {key for key, case in results(current).items() if len(case) == 0}
-    shutil.copy("pytest.ini", base)
     original = results(current.with_name("original.xml"))
+    candidates = passing - original.keys()
+    if not candidates:
+        print("::warning::No new test passed here.")
+        return
+
+    shutil.copy("pytest.ini", base)
     (base / "src/tests").rename(base / "original_tests")
     shutil.copytree(
         "src/tests", base / "src/tests", ignore=shutil.ignore_patterns("__pycache__")
     )
     updated = run_suite(base, current.with_name("updated.xml"))
 
-    for key in sorted(passing - original.keys()):
+    for key in sorted(candidates):
         if key in updated and updated[key].find("failure") is not None:
             print("New test failed on the base branch:", ".".join(key))
             return

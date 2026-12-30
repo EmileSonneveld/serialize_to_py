@@ -33,12 +33,12 @@ def looseJsonParse(objectStr, locals_bag=None):
         locals_bag = {}
     else:
         locals_bag = locals_bag.copy()  # shallow copy
-    exec(objectStr, {}, locals_bag)
-    # Only one variable should be added to locals
-    if "serialise_to_python_temporary_function" in locals_bag:
-        return locals_bag["serialise_to_python_temporary_function"]()
-    else:
-        return eval(objectStr, locals_bag)
+    # Evaluate the final expression once, especially when it creates a Spark RDD.
+    definition, _, last_line = objectStr.rstrip().rpartition("\n")
+    if last_line == "serialise_to_python_temporary_function()":
+        exec(definition, {}, locals_bag)
+        return eval(last_line, locals_bag)
+    return eval(objectStr, locals_bag)
 
 
 def strip(s):
@@ -282,37 +282,8 @@ class MyTest(unittest.TestCase):
     def test_pyspark(self):
         import pyspark
 
+        values = [9, 10, 11, 12]
         context = pyspark.SparkContext.getOrCreate()
-        rdd = context.parallelize([9, 10, 11, 12])
-
-        def trySerializePysparkObject(source, opts, indent) -> Optional[str]:
-            t = type(source)
-            if t.__name__ != "RDD":
-                print("I can not serialize " + str(t))
-                # Jump out early to avoid potentially stateful import
-                return None
-            import pyspark
-
-            if t != pyspark.RDD:
-                print("I can not serialize " + str(t))
-                return None
-            print("trySerializePysparkObject will do an attempt")
-            ret = serialize(source.collect(), opts)
-            s = ""
-            s += f"{opts['space'] * indent}def initializer():\n"
-            # s += f"{opts['space'] * (indent + 1)}{ret['codeBefore']})\n"  # TODO indentation for multiline
-            s += f"{opts['space'] * (indent + 1)}return context.parallelize({ret})\n"
-            # s += f"{opts['space'] * (indent + 1)}{ret['codeAfter']})\n"
-            return s
-
-        opts = {
-            # "trySerializeList": [trySerializePysparkObject],
-            # "objectsToLinkTo": {'logging': logging}
-        }
-        codeStr = serialize(rdd, opts)
-
-        res = looseJsonParse(codeStr)  # , locals_bag=opts["objectsToLinkTo"]
-        # assert res["logger"].name is not None
-        # res["logger"].info("Some message")
-
-        # self.serialise_test("rdd", rdd)
+        rdd = context.parallelize(values, 1)
+        restored = looseJsonParse(serialize(rdd))
+        self.assertEqual(restored.collect(), values)
