@@ -29,7 +29,7 @@ def run_suite(base, report):
 def main(current, base):
     passing = {key for key, case in results(current).items() if len(case) == 0}
     shutil.copy("pytest.ini", base)
-    original = run_suite(base, current.with_name("original.xml"))
+    original = results(current.with_name("original.xml"))
     (base / "src/tests").rename(base / "original_tests")
     shutil.copytree(
         "src/tests", base / "src/tests", ignore=shutil.ignore_patterns("__pycache__")

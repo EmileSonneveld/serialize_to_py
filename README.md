@@ -70,3 +70,12 @@ identifies tests by their pytest class and name, including parameter IDs.
 Adding assertions to an existing test does not count. A collection error
 cannot demonstrate a failing test, so import new APIs inside the test when
 they are missing on the base branch.
+
+### Coverage
+
+Run `python -m coverage run -m pytest` followed by `python -m coverage report`
+to see line coverage and missing lines for `src`, excluding `src/tests`.
+CI fails if overall coverage drops compared with the pull request's base
+revision or, for branch pushes, `master`. Each revision runs its own tests
+with the same coverage configuration. The comparison uses unrounded ratios.
+Pushes to `master` report coverage without comparing it to itself.

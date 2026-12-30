@@ -24,7 +24,11 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: python -m pip install -r requirements-test.txt
-      - run: python -m pytest -q --junitxml="$RUNNER_TEMP/current.xml"
+      - name: Run tests with coverage
+        run: |
+          python -m coverage run -m pytest -q --junitxml="$RUNNER_TEMP/current.xml"
+          python -m coverage report
+          python -m coverage json -o "$RUNNER_TEMP/current.json"
 
       - name: Check out base implementation
         if: github.event_name == 'pull_request' || github.ref != 'refs/heads/master'
@@ -33,6 +37,17 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha || 'master' }}
           path: base
           persist-credentials: false
+      - name: Measure base coverage with the original tests
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/master'
+        working-directory: base
+        env:
+          COVERAGE_RCFILE: ../.coveragerc
+        run: |
+          python -m coverage run -m pytest -q --junitxml="$RUNNER_TEMP/original.xml"
+          python -m coverage json -o "$RUNNER_TEMP/base.json"
       - name: Check for a new test that fails on the base branch
         if: github.event_name == 'pull_request' || github.ref != 'refs/heads/master'
         run: python .github/check_regression.py "$RUNNER_TEMP/current.xml" base
+      - name: Reject coverage regressions
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/master'
+        run: python .github/check_coverage.py "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/current.json"
