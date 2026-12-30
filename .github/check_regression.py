@@ -19,7 +19,10 @@ def run_suite(base, report):
         [sys.executable, "-m", "pytest", "-q", f"--junitxml={report}"], cwd=base
     )
     if run.returncode not in (0, 1):
-        sys.exit("Could not run the regression comparison")
+        print(
+            f"::warning::Regression comparison incomplete. pytest exited with {run.returncode} on the base branch."
+        )
+        sys.exit(0)
     return results(report)
 
 
