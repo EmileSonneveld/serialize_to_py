@@ -50,3 +50,23 @@ serialise_to_python_temporary_function()
 
 Format:
 `black --line-length 120 .`
+
+## Running tests
+
+CI uses Python 3.11 and Java 21 for PySpark. From the repository root, run
+
+```sh
+python -m pip install -r requirements-test.txt
+python -m pytest
+```
+
+GitHub Actions runs the suite on pushes and pull requests. It also checks
+pull requests against their base revision and branch pushes against `master`.
+A warning appears unless a new test passes here and fails when the same
+suite runs against the base implementation.
+
+Add a separately named test under `src/tests` for each regression. The check
+identifies tests by their pytest class and name, including parameter IDs.
+Adding assertions to an existing test does not count. A collection error
+cannot demonstrate a failing test, so import new APIs inside the test when
+they are missing on the base branch.

@@ -1,0 +1,47 @@
+"""Compare passing tests with the original and updated suites on a clean base checkout."""
+
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+
+def results(report):
+    return {
+        (case.attrib["classname"], case.attrib["name"]): case
+        for case in ET.parse(report).iter("testcase")
+    }
+
+
+def run_suite(base, report):
+    run = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", f"--junitxml={report}"], cwd=base
+    )
+    if run.returncode not in (0, 1):
+        print(
+            f"::warning::Regression comparison incomplete. pytest exited with {run.returncode} on the base branch."
+        )
+        sys.exit(0)
+    return results(report)
+
+
+def main(current, base):
+    passing = {key for key, case in results(current).items() if len(case) == 0}
+    shutil.copy("pytest.ini", base)
+    original = run_suite(base, current.with_name("original.xml"))
+    (base / "src/tests").rename(base / "original_tests")
+    shutil.copytree(
+        "src/tests", base / "src/tests", ignore=shutil.ignore_patterns("__pycache__")
+    )
+    updated = run_suite(base, current.with_name("updated.xml"))
+
+    for key in sorted(passing - original.keys()):
+        if key in updated and updated[key].find("failure") is not None:
+            print("New test failed on the base branch:", ".".join(key))
+            return
+    print("::warning::No new test failed on the base branch and passed here.")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]).resolve(), Path(sys.argv[2]))
