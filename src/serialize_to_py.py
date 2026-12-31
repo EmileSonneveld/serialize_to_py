@@ -64,7 +64,7 @@ def serialize(src: object, opts: dict = None) -> str:
                 codeMain += '"""TODO: ' + inspect.getsource(source).replace('"""', '\\"""') + '"""'
             elif sourceType == "bool":
                 codeMain += str(source)
-            elif sourceType == "float" or sourceType == "int":
+            elif sourceType in ("float", "int"):
                 if source == 0 and math.copysign(1, source) == -1:
                     codeMain += "-0"  # 0 === -0, so this is probably not important.
                 elif math.isfinite(source):
