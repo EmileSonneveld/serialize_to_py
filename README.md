@@ -60,8 +60,10 @@ python -m pip install -r requirements-test.txt
 python -m pytest
 ```
 
-GitHub Actions runs the suite on pushes and pull requests. It also checks
-pull requests against their base revision and branch pushes against `master`.
+GitHub Actions runs the suite on pull requests and on pushes without an
+open pull request. When a branch has an open PR, the push workflow checks
+for it and skips the duplicate test job. Pull requests are compared with
+their base revision and branch pushes with `master`.
 When files under `src` outside `src/tests` change, CI warns unless a new
 test passes here and fails against the base implementation.
 

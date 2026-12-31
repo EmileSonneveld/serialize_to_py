@@ -8,7 +8,33 @@ permissions:
   contents: read
 
 jobs:
+  check-pr:
+    if: github.event_name == 'push' && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      open: ${{ steps.lookup.outputs.open }}
+    steps:
+      - id: lookup
+        name: Check for an open pull request from this branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if ! open=$(curl -fsSG "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pulls" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            --data-urlencode "head=$GITHUB_REPOSITORY_OWNER:$GITHUB_REF_NAME" \
+            -d state=open -d per_page=1 | jq 'length > 0'); then
+            echo "::warning::Could not check for open pull requests. Running push tests."
+            open=false
+          fi
+          echo "open=$open" >> "$GITHUB_OUTPUT"
+
   tests:
+    needs: check-pr
+    # PR and tag events skip the lookup job. Only a confirmed open PR suppresses push tests.
+    if: ${{ !cancelled() && needs.check-pr.outputs.open != 'true' }}
     runs-on: ubuntu-24.04-arm
     env:
       PYSPARK_SUBMIT_ARGS: --master local[1] --conf spark.ui.enabled=false pyspark-shell

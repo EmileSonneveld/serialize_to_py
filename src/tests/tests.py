@@ -145,6 +145,12 @@ class MyTest(unittest.TestCase):
         #                     "'\\u003C\\u003E\\u005C\\u002F\\u005C\\u005C\\u005Ct\\u005Cn\\u005Cr\\u005Cb\\u005C0'"
         #                     )
 
+    def test_shared_list_identity(self):
+        shared = [1, 2]
+        restored = looseJsonParse(serialize([shared, shared]))
+        self.assertEqual(restored, [[1, 2], [1, 2]])
+        self.assertIs(restored[0], restored[1])
+
     def test_other(self):
         self.serialise_test(
             "simple nested objects",
