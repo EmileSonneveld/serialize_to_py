@@ -1,0 +1,8 @@
+[run]
+source = src
+omit = src/tests/*
+
+[report]
+include_namespace_packages = True
+precision = 2
+show_missing = True
